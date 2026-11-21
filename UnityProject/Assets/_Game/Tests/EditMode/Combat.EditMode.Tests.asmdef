@@ -1,0 +1,7 @@
+{
+  "name": "Combat.EditMode.Tests",
+  "references": ["Combat.Core", "Combat.AI"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
+

@@ -1,0 +1,7 @@
+{
+  "name": "Combat.Editor",
+  "rootNamespace": "FixedDuel.Editor",
+  "references": ["Combat.Runtime", "Combat.Core", "Combat.AI", "Unity.InputSystem"],
+  "includePlatforms": ["Editor"]
+}
+

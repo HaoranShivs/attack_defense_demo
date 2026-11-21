@@ -1,0 +1,7 @@
+{
+  "name": "Combat.AI",
+  "rootNamespace": "FixedDuel.AI",
+  "references": ["Combat.Core"],
+  "noEngineReferences": true
+}
+

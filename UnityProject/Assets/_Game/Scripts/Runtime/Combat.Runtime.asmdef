@@ -1,0 +1,6 @@
+{
+  "name": "Combat.Runtime",
+  "rootNamespace": "FixedDuel.Runtime",
+  "references": ["Combat.Core", "Combat.AI", "Unity.InputSystem", "Unity.ugui", "Unity.RenderPipelines.Universal.Runtime"]
+}
+

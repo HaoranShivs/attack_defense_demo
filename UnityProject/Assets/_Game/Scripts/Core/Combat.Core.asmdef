@@ -1,0 +1,6 @@
+{
+  "name": "Combat.Core",
+  "rootNamespace": "FixedDuel.Core",
+  "noEngineReferences": true
+}
+

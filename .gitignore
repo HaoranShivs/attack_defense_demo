@@ -1,0 +1,17 @@
+UnityProject/Library/
+UnityProject/Temp/
+UnityProject/Obj/
+UnityProject/Logs/
+UnityProject/UserSettings/
+UnityProject/MemoryCaptures/
+UnityProject/*.csproj
+UnityProject/*.sln
+UnityProject/*.slnx
+Builds/
+Reports/
+**/bin/
+**/obj/
+.vs/
+.idea/
+.DS_Store
+

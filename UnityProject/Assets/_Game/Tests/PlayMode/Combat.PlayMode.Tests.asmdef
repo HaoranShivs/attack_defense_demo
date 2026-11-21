@@ -1,0 +1,6 @@
+{
+  "name": "Combat.PlayMode.Tests",
+  "references": ["Combat.Runtime", "Combat.Core", "Combat.AI", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
+
