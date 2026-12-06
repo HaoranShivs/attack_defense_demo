@@ -10,9 +10,13 @@ $sourceRoot = Split-Path $PSScriptRoot -Parent
 $marker = Join-Path $WindowsRoot '.fixed-duel-mirror.json'
 if (-not (Test-Path -LiteralPath $EditorPath)) { throw "Unity executable not found: $EditorPath" }
 if (Test-Path -LiteralPath $WindowsRoot) {
-    if (-not (Test-Path -LiteralPath $marker)) { throw 'Destination exists and is not a managed Fixed Duel mirror. Choose a new WindowsRoot.' }
+    if (-not (Test-Path -LiteralPath $marker)) {
+        throw "Destination exists but is not a managed Fixed Duel mirror: $WindowsRoot. Delete that directory or pass another -WindowsRoot."
+    }
     $ownership = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
-    if ($ownership.source -ne $sourceRoot) { throw 'Destination belongs to another source checkout.' }
+    if ($ownership.source -ne $sourceRoot) {
+        throw "Destination $WindowsRoot belongs to source '$($ownership.source)', not '$sourceRoot'. Delete '$marker' to adopt the existing copy, or pass another -WindowsRoot."
+    }
 } else {
     New-Item -ItemType Directory -Path $WindowsRoot | Out-Null
     @{ source = $sourceRoot; editor = $EditorPath } | ConvertTo-Json | Set-Content -LiteralPath $marker -Encoding UTF8
@@ -68,7 +72,10 @@ foreach ($step in $steps) {
     if ($step -eq 'Build') { $arguments += @('-quit', '-buildTarget', 'Win64', '-executeMethod', 'FixedDuel.Editor.ProjectBootstrap.BuildWindows') }
     if ($step -eq 'EditMode' -or $step -eq 'PlayMode') {
         $newResults = Join-Path $reports ($step + '.xml')
-        if (Test-Path -LiteralPath $newResults) { Remove-Item -LiteralPath $newResults }
+        # Keep the last known-good report: a run that fails before producing results must not erase it.
+        if (Test-Path -LiteralPath $newResults) {
+            Move-Item -LiteralPath $newResults -Destination (Join-Path $reports ($step + '.previous.xml')) -Force
+        }
         $arguments += @('-nographics', '-runTests', '-testPlatform', $step, '-testResults', (Join-Path $reports ($step + '.xml')))
     }
     Write-Output "Unity $step in $project"
@@ -78,6 +85,9 @@ foreach ($step in $steps) {
     Export-GeneratedFiles
     Write-Output "Unity exit code: $code; log: $log"
     if ($code -ne 0) {
+        if ($code -eq 198) {
+            Write-Output 'Unity refused to start: no valid Editor license (exit 198). Sign in to Unity Hub to refresh it, then rerun this action.'
+        }
         if (Test-Path -LiteralPath $log) {
             Select-String -LiteralPath $log -Pattern 'error CS\d+|Exception:|Unhandled log message' | Select-Object -First 8 | ForEach-Object { Write-Output $_.Line }
             Get-Content -LiteralPath $log -Tail 12

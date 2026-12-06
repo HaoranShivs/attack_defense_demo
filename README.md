@@ -8,34 +8,37 @@
 
 在 Windows Unity Hub 中添加 `UnityProject` 目录，打开 `Assets/_Game/Scenes/Duel.unity`，点击 Play。首次导入后，编辑器会自动生成缺失的场景、玩家 Prefab、材质与配置；也可通过菜单 **Fixed Duel > Prepare Project** 手动生成。
 
-当前开发源在 WSL，Windows 运行副本默认位于：
+当前源码工作区就是仓库根目录，Unity 在独立的 Windows 副本中执行导入、测试与构建，缓存和产物都不进入版本控制：
 
 ```text
-C:\Projects\attack_defense_demo\UnityProject
+W:\Projects\3dgame\attack_defense_demo      # 源码仓库（UnityProject/ 是受控工程源）
+C:\Projects\attack_defense_demo             # Windows 运行副本（Library、Builds、Reports）
 ```
 
-在 WSL 项目根目录运行：
+在仓库根目录用 PowerShell 调用同步与批处理脚本，不再需要 WSL：
 
-```bash
-# 同步到 Windows、生成工程资源
-bash scripts/unity.sh -Action Prepare
+```powershell
+# 同步到 Windows 副本、生成工程资源
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action Prepare
 
 # 完整验证：生成工程、EditMode、PlayMode、Windows 构建
-bash scripts/unity.sh -Action Validate
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action Validate
 
 # 单独运行测试或构建
-bash scripts/unity.sh -Action EditMode
-bash scripts/unity.sh -Action PlayMode
-bash scripts/unity.sh -Action Build
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action EditMode
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action PlayMode
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action Build
 
 # 打开 Windows 侧 Unity 图形编辑器
-bash scripts/unity.sh -Action Open
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action Open
 
 # 启动已构建的游戏，自动保存菜单、PvE 和 PvP 预览后退出
-bash scripts/unity.sh -Action Capture
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Invoke-Unity.ps1 -Action Capture
 ```
 
-可用 `-WindowsRoot` 和 `-EditorPath` 指定其他目录。脚本仅同步受控的 `Assets`、`Packages`、`ProjectSettings`，将 Unity 生成的 `.meta`、场景、锁文件和报告带回 WSL；`Library` 留在 Windows。已有但不属于本工程的目标目录会被拒绝覆盖。运行同步脚本时避免同时编辑两份工程，防止覆盖正在修改的文件。
+批处理运行要求 Unity 许可有效；许可过期时 Unity 会以退出码 198 结束并提示 `No valid Unity Editor license found`，需要打开 Unity Hub 登录刷新后再重试。`scripts/unity.sh` 只是 WSL 下的等价包装，非 WSL 环境请直接调用 PowerShell 脚本。
+
+可用 `-WindowsRoot` 和 `-EditorPath` 指定其他目录。脚本仅同步受控的 `Assets`、`Packages`、`ProjectSettings`，将 Unity 生成的 `.meta`、场景、锁文件和报告带回源码目录，`Library` 留在 Windows 副本。目标目录若已存在但不属于本工程，会被拒绝覆盖：删除该目录，或删除其中的 `.fixed-duel-mirror.json` 以接管它。
 
 Windows 构建输出位于 `C:\Projects\attack_defense_demo\Builds\Windows\FixedDuel.exe`，初始窗口为 1280×720，可以调整窗口大小。源代码工作副本的自动化报告保存在忽略版本控制的 `Reports/`。
 
@@ -77,13 +80,17 @@ Windows 构建输出位于 `C:\Projects\attack_defense_demo\Builds\Windows\Fixed
 
 独立的核心回归检查不需要 Unity 场景或 NuGet 包：
 
-```bash
+```powershell
+# 有系统级 .NET SDK 时
 dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release
+
+# 未安装系统级 SDK 时，用 Unity 自带的 SDK（本机已装 Unity 6000.6.4f1）
+& 'C:\Program Files\Unity\Hub\Editor\6000.6.4f1\Editor\Data\DotNetSdk\dotnet.exe' run --project Tools\CoreChecks\CoreChecks.csproj --configuration Release
 ```
 
-没有 WSL .NET SDK 时，可以使用 Windows Unity 自带的 `Editor/Data/DotNetSdk/dotnet.exe`，项目路径需要转换为 Windows 路径。Unity 中也可以通过 **Window > General > Test Runner** 执行 EditMode 和 PlayMode 测试。
+核心检查不依赖 Unity 许可，Unity 无法启动时仍可运行。Unity 中也可以通过 **Window > General > Test Runner** 执行 EditMode 和 PlayMode 测试。
 
-已通过 Windows Unity 的 36 项 EditMode 与 3 项 PlayMode 测试，并成功构建、启动 Windows 版本。预览检查输出位于 `Reports/Preview/`；它使用虚拟手柄运行 PvE / PvP，不能替代实体设备和手感验收。
+已通过 Windows Unity 的 36 项 EditMode 与 3 项 PlayMode 测试，并成功构建、启动 Windows 版本。2026-12-06 在新 Windows 工作区用 `-Action Validate` 完整复跑了 Prepare、EditMode、PlayMode 与构建，全部通过；核心回归检查同样 36 项全通过。预览检查输出位于 `Reports/Preview/`；它使用虚拟手柄运行 PvE / PvP，不能替代实体设备和手感验收。
 
 当前角色、手臂、剑术动作、场景和音效均为程序化占位资源，用于验证操作与规则。自动化验证结果及实机验收范围见 [实施状态](docs/implementation_status.md)，完整设计见 [总体方案](docs/overall_plan.md)。
 

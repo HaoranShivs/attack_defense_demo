@@ -1,8 +1,8 @@
 # 实施状态
 
-更新日期：2026-10-13
+更新日期：2026-12-06
 
-已建立 Unity 6000.6.4f1 / URP 工程源文件，采用 Windows 本地运行副本以避免 Unity 资源导入在跨文件系统目录中执行。当前开发源保留在 WSL，Windows 副本由 `scripts/Invoke-Unity.ps1` 同步。
+已建立 Unity 6000.6.4f1 / URP 工程源文件。Unity 的资源导入、测试与构建在独立的 Windows 原生副本中执行，源码仓库只保留受控的 `Assets`、`Packages`、`ProjectSettings`；两者由 `scripts/Invoke-Unity.ps1` 同步。原先的 WSL 源码入口已不再使用，当前仓库直接位于 Windows 本地盘。
 
 ## 已实现的代码
 
@@ -27,6 +27,18 @@
 
 报告位于 `Reports/EditMode.xml`、`Reports/PlayMode.xml`、`Reports/Build.log` 和 `Reports/Player.log`，预览位于 `Reports/Preview/menu.png`、`pve.png`、`pvp.png`。这些是本地生成产物，不提交版本控制。
 
+## 2026-12-06 环境迁移复核
+
+仓库从 WSL 迁移到 Windows 本地盘后做了一次环境复核，结论如下。
+
+- 源码工作区与 Windows 副本的受控文件一致：`Assets`、`Packages`、`ProjectSettings` 共 108 个文件，无缺失、无多余；仅 `DuelLit.mat`、`HumanPlayerRig.prefab`、`ProjectVersion.txt` 三个文件因 Unity 重新序列化而内容不同，属预期。
+- 核心回归检查在 Unity 自带 .NET SDK 下重跑：**36 项通过，0 项失败**（耗时约 3 秒）。该检查不依赖 Unity 许可。
+- Unity 批处理首次复跑失败：编辑器启动时报 `No valid Unity Editor license found` 并以退出码 198 结束。原个人版授权签发于 2026-10-12、最后刷新 2026-11-11，已过期。2026-12-06 通过 Unity Hub 登录刷新后，新授权有效期至 2027-01-05。
+- 许可恢复后按 `-Action Validate` 重跑完整链路，**全部通过**：Prepare、EditMode（36 项）、PlayMode（3 项）、Windows 构建，总计约 74 秒。构建日志输出 `Windows build created: C:\Projects\attack_defense_demo\Builds\Windows`。
+- 随后执行 `-Action Capture`，新构建正常启动并在 **1280×720** 下重新捕获模式菜单、PvE 与 PvP 分屏画面后自行退出。
+- 同步脚本的镜像归属标记已改为当前源码路径；此前记录的 WSL 来源会使脚本拒绝运行。
+- 顺带修复脚本缺陷：测试失败或 Unity 无法启动时，旧的结果 XML 会被预先删除，导致一次失败运行抹掉上一次通过的证据。现在改为重命名为 `<Step>.previous.xml` 保留；退出码 198 会直接给出许可提示。
+
 ## 已处理的问题
 
 - 场景重载与模式切换时，共享的 Input Actions 可能保留旧的运行时状态，产生输入状态断言。现在每个人类玩家拥有独立的运行时输入资源，UI 指针也使用独立资源，并随所属对象销毁。
@@ -37,7 +49,8 @@
 
 ## 启动位置
 
-- 工程：`C:\Projects\attack_defense_demo\UnityProject`
+- 源码工程：`W:\Projects\3dgame\attack_defense_demo\UnityProject`
+- Windows 运行副本：`C:\Projects\attack_defense_demo\UnityProject`（含 `Library`）
 - 场景：`Assets/_Game/Scenes/Duel.unity`
 - 配置：`Assets/_Game/Configs/DuelSettings.asset`
 - 构建目标：`C:\Projects\attack_defense_demo\Builds\Windows\FixedDuel.exe`
