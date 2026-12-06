@@ -92,5 +92,5 @@ dotnet run --project Tools/CoreChecks/CoreChecks.csproj --configuration Release
 
 已通过 Windows Unity 的 36 项 EditMode 与 3 项 PlayMode 测试，并成功构建、启动 Windows 版本。2026-12-06 在新 Windows 工作区用 `-Action Validate` 完整复跑了 Prepare、EditMode、PlayMode 与构建，全部通过；核心回归检查同样 36 项全通过。预览检查输出位于 `Reports/Preview/`；它使用虚拟手柄运行 PvE / PvP，不能替代实体设备和手感验收。
 
-当前角色、手臂、剑术动作、场景和音效均为程序化占位资源，用于验证操作与规则。自动化验证结果及实机验收范围见 [实施状态](docs/implementation_status.md)，完整设计见 [总体方案](docs/overall_plan.md)，人物表现升级的候选路线与成本见 [人物表现升级方案](docs/character_art_plan.md)。
+角色已换成 KayKit Adventurers 的绑定骑士模型（CC0，位于 `UnityProject/Assets/_Game/Resources/KayKit/`），自带 76 段动画，由战斗核心按归一化时间驱动。第一人称武器、手臂姿态、场景和音效仍为程序化占位资源。自动化验证结果及实机验收范围见 [实施状态](docs/implementation_status.md)，完整设计见 [总体方案](docs/overall_plan.md)，人物表现升级的取舍与后续见 [人物表现升级方案](docs/character_art_plan.md)。
 

@@ -39,6 +39,22 @@
 - 同步脚本的镜像归属标记已改为当前源码路径；此前记录的 WSL 来源会使脚本拒绝运行。
 - 顺带修复脚本缺陷：测试失败或 Unity 无法启动时，旧的结果 XML 会被预先删除，导致一次失败运行抹掉上一次通过的证据。现在改为重命名为 `<Step>.previous.xml` 保留；退出码 198 会直接给出许可提示。
 
+## 2026-12-06 人物表现：接入绑定骑士模型
+
+按 [人物表现升级方案](character_art_plan.md) 的免费路线，用 KayKit Adventurers（CC0）替换了程序化 primitive 身体。
+
+- 模型导入到 `Assets/_Game/Resources/KayKit/`，运行时由 `DuelWorld` 加载；找不到模型时自动回退到原有 primitive 身体，场景不依赖预制体引用。
+- 模型自带 76 段动画。四个攻击方向映射到 `1H_Melee_Attack_Chop`（上）、`Slice_Diagonal`（左）、`Slice_Horizontal`（右）、`Stab`（中）；`Idle`、`Blocking`、`Block_Hit`、`Hit_A`、`Hit_B`、`Death_A` 覆盖其余阶段。
+- 动画**由战斗核心按归一化时间驱动**：`Animator.speed = 0` 配合每帧 `Play(hash, 0, t)`，`t` 由 `PhaseProgress` 计算。18 Tick 前摇和 4 Tick 有效帧不会被动画片段自身的时长带偏。准备阶段停留在攻击片段的前段，因此四个方向仍然有可读的持剑姿态。
+- 自动适配：按包围盒把身体（排除手持长剑）缩放到 1.78 m 并把脚底对齐锚点，避免模型原生比例把画面糊满。
+- 相机下俯 9°，对手头部不再顶满画面中部。
+- 两个角色用材质色偏区分阵营（P1 偏青、P2 偏橙）。
+- 已知遗留：第一人称武器与手套仍是程序化 primitive，与世界模型有明显质感落差，是下一步的主要工作。
+
+回归：`-Action Validate` 全绿，EditMode 36 项、PlayMode 3 项、Windows 构建全部通过，Player 日志无异常。
+
+顺带修掉一个 Unity 陷阱：`GetComponent<Animator>() ?? AddComponent<Animator>()` 中 `GetComponent` 返回的伪空引用不会被 `??` 识别，随后解引用抛出 `MissingComponentException`，使 `DuelWorld` 构造中断、PlayMode 三个用例全部在 SetUp 失败。现已改为显式 `== null` 判断。
+
 ## 已处理的问题
 
 - 场景重载与模式切换时，共享的 Input Actions 可能保留旧的运行时状态，产生输入状态断言。现在每个人类玩家拥有独立的运行时输入资源，UI 指针也使用独立资源，并随所属对象销毁。

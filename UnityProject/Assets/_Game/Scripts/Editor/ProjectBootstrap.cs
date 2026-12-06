@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using FixedDuel.Runtime;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -71,8 +73,45 @@ namespace FixedDuel.Editor
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = false;
             EditorSettings.serializationMode = SerializationMode.ForceText;
-            SetLayers(); AssetDatabase.SaveAssets();
+            SetLayers(); EnsureKnightController(); AssetDatabase.SaveAssets();
             Debug.Log("Fixed Duel project prepared. Open Assets/_Game/Scenes/Duel.unity and press Play.");
+        }
+
+        public const string KnightModelPath = "Assets/_Game/Resources/KayKit/Characters/Knight.fbx";
+        public const string KnightControllerPath = "Assets/_Game/Resources/KayKit/KnightCombat.controller";
+
+        // States the runtime drives by normalized time. The four attack clips map onto the four
+        // attack directions; the block and hit clips cover guard and stun reactions.
+        private static readonly string[] KnightStates =
+        {
+            "Idle", "Blocking", "Block_Hit", "Hit_A", "Hit_B", "Death_A",
+            "1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal",
+            "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Stab"
+        };
+
+        /// <summary>Rebuilds the KayKit animator controller when its state set is out of date.</summary>
+        public static void EnsureKnightController()
+        {
+            if (!File.Exists(KnightModelPath)) return;
+            var clips = AssetDatabase.LoadAllAssetsAtPath(KnightModelPath).OfType<AnimationClip>().ToArray();
+            AnimatorController existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(KnightControllerPath);
+            if (existing != null && existing.layers.Length > 0 &&
+                existing.layers[0].stateMachine.states.Length == KnightStates.Length)
+                return;
+            if (existing != null) AssetDatabase.DeleteAsset(KnightControllerPath);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(KnightControllerPath);
+            AnimatorStateMachine machine = controller.layers[0].stateMachine;
+            foreach (string stateName in KnightStates)
+            {
+                AnimationClip clip = clips.FirstOrDefault(c => c.name == stateName);
+                if (clip == null) { Debug.LogWarning("KayKit clip missing: " + stateName); continue; }
+                AnimatorState state = machine.AddState(stateName);
+                state.motion = clip;
+                state.writeDefaultValues = true;
+            }
+            machine.defaultState = machine.states.First(s => s.state.name == "Idle").state;
+            EditorUtility.SetDirty(controller);
+            Debug.Log("KayKit animator controller rebuilt with " + machine.states.Length + " states.");
         }
 
         private static void SetLayers()
